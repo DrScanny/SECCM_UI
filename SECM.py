@@ -107,7 +107,7 @@ class SECM_PI(QObject):
             print('[DEBUG] Measurement done, moving to new coordinate')
 
     #region: approach
-    def approach(self, record=True): #Method for approach curve
+    def approach(self, record=False): #Method for approach curve
 
         try:
             self.positioner:GCSDevice= self.Zstage #Default positioner use for approach curve
@@ -268,8 +268,8 @@ class SECM_BL(QObject):
         try:
             #By default coarse approach with Z-stage settings
             expTime=10800
-            timestep= 0.01
-            nBulk= 50
+            timestep= 0.05
+            nBulk= 100
 
             #Storage for measuring bulk current
             match self.settings.positioner:
