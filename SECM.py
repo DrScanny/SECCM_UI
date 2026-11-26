@@ -135,7 +135,7 @@ class SECM_PI(QObject):
                     self.Piezo.gcscommands.VEL('3', self.settings.speed)
 
                     while any(list(self.positioner.gcscommands.IsMoving().values())):
-                        time.sleep(0.01)
+                        time.sleep(0.05)
 
                         if self.threadInstance.isInterruptionRequested():
                             self.Zstage.gcscommands.HLT(noraise=True)
@@ -165,7 +165,6 @@ class SECM_PI(QObject):
             # Waiting for further commands while positioner are moving except for special case interrupt: 1- Tip approach stoppage, 2- User stoppage
             while any(list(self.positioner.gcscommands.IsMoving().values())):
             
-                
                 #While the Piezo is moving, stop if **Stop Criteria** is met
                 if self.event_stop.is_set():
                     self.positioner.gcscommands.HLT(noraise=True)
@@ -180,7 +179,7 @@ class SECM_PI(QObject):
 
                 #While stage is moving it updates the position
                 self.updatePos()
-                time.sleep(0.01)
+                time.sleep(0.05)
 
             self.event_stop.set()
 
@@ -205,10 +204,9 @@ class SECM_PI(QObject):
         finally:
             # This block always runs, even if an exception or return occurred
             print('executing finally block')
+            self.updatePos()
             self.Zstage.gcscommands.VEL('1', 1)
             self.Piezo.gcscommands.VEL('3', 5)
-            time.sleep(1)
-            self.updatePos()
             self.finished.emit()
 
     #region:utility
@@ -234,7 +232,6 @@ class SECM_PI(QObject):
         #print(self.drec.timescale)
         header, data = self.drec.getdata()
         npdata = np.array([data[0]])
-        print(npdata)
         np.savetxt('posOutput.txt', npdata, newline='\n', delimiter=',')
         #np.savetxt('timeOutput.txt', timeData, newline='\n', delimiter=',')
 

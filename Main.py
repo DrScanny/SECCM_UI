@@ -418,7 +418,7 @@ class Main(QMainWindow):
         self.data_file= open(filePath, "a", encoding="utf-8-sig")  
 
     #region: Update Position
-    def _positionUpdate(self, position):
+    def _positionUpdate(self, position): # Data structure [x, y, z, pz, t]
         self.mapping.labelXpos.setText(str(position[0]))
         self.mapping.labelYpos.setText(str(position[1]))
         self.mapping.labelZpos.setText(str(position[2]))
@@ -483,7 +483,7 @@ class Main(QMainWindow):
         if 'cycle' in data:
             self.plot.dataTree.active.cycle.append(data['cycle'])
         
-        dataToWrite = ",".join(map(str, [data['t'], data['Ewe'], data['Iwe'],data['cycle']]))
+        dataToWrite = ",".join(map(str, [data['tPy'], data['t'], data['Ewe'], data['Iwe'],data['cycle']]))
         self.writer.writeData(dataString=dataToWrite, file=self.data_file)
 
     # Function that execute commands when a thread is closed
