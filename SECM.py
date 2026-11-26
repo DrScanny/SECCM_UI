@@ -100,10 +100,10 @@ class SECM_PI(QObject):
                 self.updatePos()
 
             time.sleep(self.mapSettings.wait)
-            self.event_ready.set()
-            self.event_stop.wait()
-            self.event_ready.clear()
-            self.event_stop.clear()
+            self.eventPI.set()
+            self.eventBL.wait()
+            self.eventPI.clear()
+            self.eventBL.clear()
             print('[DEBUG] Measurement done, moving to new coordinate')
 
     #region: approach
@@ -216,7 +216,9 @@ class SECM_PI(QObject):
         self.position.emit([-1*round(self.XYstage.qPOS()['1'],3), 
                             round(self.XYstage.qPOS()['2'],3), 
                             round(self.Zstage.qPOS()['1']-25,3), 
-                            round(self.Piezo.qPOS()['3'],3)])
+                            round(self.Piezo.qPOS()['3'],3), 
+                            time.time_ns()
+                          ])
     
     #region: record
     def recordData(self):
@@ -329,6 +331,7 @@ class SECM_BL(QObject):
                             print('[MSG] Tip Down Interrupted by Stop Criteria')
                             return
                     
+                        output['tPy']= time.time_ns()
                         self.echemData.emit(output)
                 
                     # Measurement is stopped if reached time limit or user stop
@@ -373,7 +376,7 @@ class SECM_BL(QObject):
                 
             for output in get_experiment_data(self.api, data, tech_name, self.board_type):
                 #Measurement is stopped if stop condition is fulfilled
-                if self.event_ready.is_set():
+                if self.eventPI.is_set():
                     if idx==self.mapSettings.Ndata:
                         self.echemData.emit(map_data)
                         idx=0
