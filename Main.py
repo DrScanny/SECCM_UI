@@ -483,7 +483,7 @@ class Main(QMainWindow):
         if 'cycle' in data:
             self.plot.dataTree.active.cycle.append(data['cycle'])
         
-        dataToWrite = ",".join(map(str, [data['tPy'], data['t'], data['Ewe'], data['Iwe'],data['cycle']]))
+        dataToWrite = ",".join(map(str, [data['t'], data['Ewe'], data['Iwe'],data['cycle']]))
         self.writer.writeData(dataString=dataToWrite, file=self.data_file)
 
     # Function that execute commands when a thread is closed

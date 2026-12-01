@@ -155,11 +155,13 @@ class SECM_PI(QObject):
                     print(f'[ERROR] **SECM|SECM_PI|approachPI**: {err}.')
                 
             #[Event] Signaling positioner ready and waiting until potentiostat is ready
+            timeStamp= np.zeros(2)
             self.eventPI.set() #PI positioner ready
             self.eventBL.wait() #Wait until bulk current measurement is terminated and coordinate positioner movement with echem measurement
             
             #[Command] Once both potentiostat and positioner are ready start approaching
             self.positioner.gcscommands.MOV(self.axis, 0)
+            timeStamp[0]= time.time_ns()
 
             # Waiting for further commands while positioner are moving except for special case interrupt: 1- Tip approach stoppage, 2- User stoppage
             while any(list(self.positioner.gcscommands.IsMoving().values())):
@@ -203,6 +205,8 @@ class SECM_PI(QObject):
         finally:
             # This block always runs, even if an exception or return occurred
             print('executing finally block')
+            timeStamp[1]= time.time_ns()
+            print(f'positioner timeStamp: {timeStamp}')
             self.updatePos()
             self.Zstage.gcscommands.VEL('1', 1)
             self.Piezo.gcscommands.VEL('3', 5)
@@ -214,7 +218,6 @@ class SECM_PI(QObject):
                             round(self.XYstage.qPOS()['2'],3), 
                             round(self.Zstage.qPOS()['1']-25,3), 
                             round(self.Piezo.qPOS()['3'],3), 
-                            time.time_ns()
                           ])
     
     #region: record
@@ -310,10 +313,11 @@ class SECM_BL(QObject):
 
                 #Once bulk measurement are done signal potentiostat is ready, wait until positioners are reset to start potentiostat
                 data= np.zeros((int(expTime/timeStep),5)) #[Future] Buffering data acquisition and only emiting every 9 iteration
+                timeStamp= np.zeros(2)
                 self.eventBL.set() #[Event] Potentiostat ready
                 self.eventPI.wait() #[Event] Waiting for positioner to be ready for approach
                 print('Starting measurement')
-
+                timeStamp[0]= time.time_ns()
                 #Once bulk current is established, start true measurement
                 while True: 
 
@@ -330,7 +334,6 @@ class SECM_BL(QObject):
                             print('[MSG] Tip Down Interrupted by Stop Criteria')
                             return
                     
-                        output['tPy']= time.time_ns()
                         self.echemData.emit(output)
                 
                     # Measurement is stopped if reached time limit or user stop
@@ -353,6 +356,8 @@ class SECM_BL(QObject):
         
         finally:
             # This block always runs, even if an exception or return occurred
+            timeStamp[1]= time.time_ns()
+            print(f'potentiostat timeStamp: {timeStamp}')
             self.finished.emit()
 
     #region: constDist_BL
