@@ -18,6 +18,7 @@ class Mapping():
     nX: int= 1 #Number of landings in X must be >=1
     nY: int= 1 #Number of landings in Y must be >=1
     map: list[list[int]]= field(default_factory=list) #Coordinates for mapping
+    tilt: list[float]= field(default_factory=list) #Coordinates for mapping
     wait: float=1 #Waiting time before taking measurement
     speed: float=5 #Speed of XY-stage 
     Ndata: int=5 #Number of datapoints to measure

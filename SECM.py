@@ -93,17 +93,16 @@ class SECM_PI(QObject):
     #region: constDist
     def const_dist(self):
         
-        for coordinates in self.mapSettings.map:
-            self.XYstage.gcscommands.MOV(['1','2'], coordinates)
-            while any(list(self.XYstage.gcscommands.IsMoving().values())):
+        for coordinates in self.mapSettings.map: #Loop to go through all map coordinates
+            self.XYstage.gcscommands.MOV(['1','2'], coordinates) #Moving XY-stage to coordinate
+            while any(list(self.XYstage.gcscommands.IsMoving().values())): #Wait until move command is completed
                 time.sleep(0.25)
                 self.updatePos()
 
-            time.sleep(self.mapSettings.wait)
-            self.eventPI.set()
-            self.eventBL.wait()
-            self.eventPI.clear()
             self.eventBL.clear()
+            time.sleep(self.mapSettings.wait) #Optional additional wait time for minimizing convection effect
+            self.eventPI.set() #Indicate that the positioner has arrived at coordinate and ready to make measurement
+            self.eventBL.wait() #Wait until echem measurement are completed before moving again
             print('[DEBUG] Measurement done, moving to new coordinate')
 
     #region: approach
@@ -267,9 +266,9 @@ class SECM_BL(QObject):
         try:
             #By default coarse approach with Z-stage settings
             expTime=10800
-            timestep= 0.05
+            timeStep= 0.05
             nBulk= 100
-
+            
             #Storage for measuring bulk current
             match self.settings.positioner:
                 case 0: #Case for coarse approach with Z-stage
@@ -281,12 +280,13 @@ class SECM_BL(QObject):
                     nBulk= 500
             
             #For SECM approach curve for now only chronoamp approach
-            approachSettings= UI_Settings.echemSettings('CA', duration=expTime, potential= self.settings.Eapp, dt=timestep, iRange= self.settings.iRange)
+            approachSettings= UI_Settings.echemSettings('CA', duration=expTime, potential= self.settings.Eapp, dt=timeStep, iRange= self.settings.iRange)
             self.technique.emit(approachSettings)
             self.loadTechnique(approachSettings)
             self.api.StartChannel(self.id_, self.channel)
 
             #Measuring bulk current first
+            #------------------------------------------------------------------------------------------------
             i=0
             iBulkData= np.zeros(nBulk)
             print('Measuring bulk current')
@@ -306,10 +306,12 @@ class SECM_BL(QObject):
                 iBulk=np.average(iBulkData[int(nBulk*0.8):])
                 iMin, iMax= self.tipStop(iBulk)
                 print(f'bulk current measurement finished ibulk={iBulk} iMin={iMin} and iMax={iMax}')   
+            #------------------------------------------------------------------------------------------------
 
-                #Wait until positioners are reset to start potentiostat
-                self.eventBL.set() #Potentiostat ready
-                self.eventPI.wait() #Waiting for positioner to be ready for approach
+                #Once bulk measurement are done signal potentiostat is ready, wait until positioners are reset to start potentiostat
+                data= np.zeros((int(expTime/timeStep),5)) #[Future] Buffering data acquisition and only emiting every 9 iteration
+                self.eventBL.set() #[Event] Potentiostat ready
+                self.eventPI.wait() #[Event] Waiting for positioner to be ready for approach
                 print('Starting measurement')
 
                 #Once bulk current is established, start true measurement
@@ -366,18 +368,20 @@ class SECM_BL(QObject):
         self.loadTechnique(approachSettings)
         self.api.StartChannel(self.id_, self.channel)
 
+        #Potentiostat is active and records data, but only emits when the positioner is in place
         while True: 
     
             data= self.api.GetData(self.id_, self.channel)
             status, tech_name= get_info_data(self.api, data) 
                 
             for output in get_experiment_data(self.api, data, tech_name, self.board_type):
-                #Measurement is stopped if stop condition is fulfilled
-                if self.eventPI.is_set():
+            
+                if self.eventPI.is_set(): #Conditional data recording
                     if idx==self.mapSettings.Ndata:
                         self.echemData.emit(map_data)
                         idx=0
-                        self.event_stop.is_set()
+                        self.eventPI.clear()
+                        self.eventBL.is_set()
                         
                     else:
                         map_data[idx]= output['Iwe']

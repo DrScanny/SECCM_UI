@@ -170,7 +170,7 @@ class Main(QMainWindow):
 
     def Main_AddTechnique(self):
         selection= self.experiments.selection()
-        item= QTreeWidgetItem([selection.text()])
+        item:QTreeWidgetItem = QTreeWidgetItem([selection.text()])
         item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsDropEnabled) 
         self.experiments.tree.addTopLevelItem(item)
         page= self.techSettings.techInst(selection.text())
@@ -310,7 +310,7 @@ class Main(QMainWindow):
         except Exception as err:
             f'[ERROR] **Main|PIreset**: {err}.'
 
-    #region: Imaging
+    #region SECM
     def runMap(self):
         
         PImethod= SECM.SECM_PI
@@ -361,7 +361,7 @@ class Main(QMainWindow):
             #Open and create a file for collected data
             self.createFile()
 
-            # Loading echem technique from UI techLost
+            # Loading echem technique from UI techList
             self.techList=[self.itemTechPair[tech].settings for tech in self.experiments.getAll()]
 
             # Starting in different thread biologic class
